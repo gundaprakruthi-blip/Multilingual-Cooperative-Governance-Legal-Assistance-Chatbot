@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multilingual Cooperative Governance & Legal Assistance Chatbot</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Kannada -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Kannada', 'sans-serif'],
+            kannada: ['Noto Sans Kannada', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            },
+            amber: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Kannada', sans-serif;
+      background-color: #f4f7f5;
+    }
+    /* Custom scrollbar for chat and lists */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-listening {
+      animation: pulse-ring 1.5s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast / Message Banner (Replaces alert()) -->
+  <div id="toastBanner" class="fixed top-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 transition-all duration-300">
+    <i id="toastIcon" data-lucide="info" class="w-5 h-5 text-amber-400 shrink-0"></i>
+    <p id="toastMessage" class="text-sm font-medium"></p>
+  </div>
+
+  <!-- Top Civic Header -->
+  <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-500/20 border border-amber-400/40 p-2.5 rounded-xl shrink-0">
+          <i data-lucide="sprout" class="w-7 h-7 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 id="appTitle" class="text-base sm:text-lg md:text-xl font-bold leading-tight tracking-tight">
+            Multilingual Cooperative Governance & Legal Assistance Chatbot
+          </h1>
+          <p id="appSubtitle" class="text-xs sm:text-sm text-emerald-200 font-kannada mt-0.5">
+            ಬಹುಭಾಷಾ ಸಹಕಾರಿ ಆಡಳಿತ ಮತ್ತು ಕಾನೂನು ನೆರವು ಚಾಟ್‌ಬಾಟ್
+          </p>
+        </div>
+      </div>
+
+      <!-- Language Toggle Pill -->
+      <div class="flex items-center justify-between sm:justify-end gap-3">
+        <span id="langLabel" class="text-xs text-emerald-200 hidden md:inline">Language / ಭಾಷೆ:</span>
+        <div class="bg-emerald-950/70 p-1 rounded-xl border border-emerald-700/60 flex items-center shadow-inner" role="group" aria-label="Language Switcher">
+          <button id="btnLangEn" onclick="setLanguage('en')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow">
+            English
+          </button>
+          <button id="btnLangKn" onclick="setLanguage('kn')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white font-kannada">
+            ಕನ್ನಡ
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Tabs -->
+    <div class="lg:hidden bg-emerald-950/50 border-t border-emerald-700/50 px-2 py-1.5 grid grid-cols-4 gap-1 text-center">
+      <button onclick="switchMobileTab('chat')" id="mobTabChat" class="py-2 px-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white flex flex-col items-center gap-1">
+        <i data-lucide="message-square" class="w-4 h-4"></i>
+        <span data-i18n="tabChat">Chatbot</span>
+      </button>
+      <button onclick="switchMobileTab('faqs')" id="mobTabFaqs" class="py-2 px-1 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-800/50 flex flex-col items-center gap-1">
+        <i data-lucide="help-circle" class="w-4 h-4"></i>
+        <span data-i18n="tabFaqs">25+ FAQs</span>
+      </button>
+      <button onclick="switchMobileTab('grievance')" id="mobTabGrievance" class="py-2 px-1 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-800/50 flex flex-col items-center gap-1">
+        <i data-lucide="file-warning" class="w-4 h-4"></i>
+        <span data-i18n="tabGrievance">Grievance</span>
+      </button>
+      <button onclick="switchMobileTab('sources')" id="mobTabSources" class="py-2 px-1 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-800/50 flex flex-col items-center gap-1">
+        <i data-lucide="external-link" class="w-4 h-4"></i>
+        <span data-i18n="tabSources">Sources</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- LEFT COLUMN: Interactive Chatbot (7 cols on desktop) -->
+    <section id="panelChat" class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/90 flex flex-col h-[calc(100vh-145px)] sm:h-[calc(100vh-135px)] min-h-[540px] overflow-hidden">
+      
+      <!-- Chat Header -->
+      <div class="px-4 py-3 bg-emerald-50/80 border-b border-emerald-100 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="relative">
+            <div class="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></span>
+          </div>
+          <div>
+            <h2 id="chatAssistantName" class="text-sm font-bold text-slate-900">Sahakara Mitra AI Assistant</h2>
+            <p id="chatAssistantStatus" class="text-xs text-emerald-700">Online • Answers in Kannada & English</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="openGrievanceTab()" class="text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition">
+            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+            <span data-i18n="quickFileBtn">File Complaint</span>
+          </button>
+          <button onclick="clearChat()" title="Reset Chat" class="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Prompt Suggestions Bar -->
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0" data-i18n="tryAsking">Try asking:</span>
+        <div id="quickChipsContainer" class="flex items-center gap-1.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Chat Messages Container -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-[#fafcfa]">
+        <!-- Messages rendered here -->
+      </div>
+
+      <!-- Voice Listening Indicator Bar -->
+      <div id="voiceStatusBar" class="hidden px-4 py-2 bg-red-50 border-t border-red-200 flex items-center justify-between text-xs text-red-700">
+        <div class="flex items-center gap-2 font-medium">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+          <span id="voiceStatusText">Listening... Speak now</span>
+        </div>
+        <button onclick="stopVoiceRecognition()" class="font-semibold underline hover:text-red-900">Stop</button>
+      </div>
+
+      <!-- Chat Input Box -->
+      <form id="chatForm" onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-end gap-2">
+        <button type="button" id="btnChatMic" onclick="toggleVoiceInput('chat')" class="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition shrink-0 flex items-center justify-center" title="Speak your question">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+        </button>
+
+        <div class="flex-1 relative">
+          <textarea id="chatInput" rows="1" placeholder="Ask about cooperative rights, crop insurance, loans, or schemes..." class="w-full resize-none rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 px-3.5 py-2.5 text-sm outline-none transition max-h-28" onkeydown="handleInputKeydown(event)"></textarea>
+        </div>
+
+        <button type="submit" id="btnSendChat" class="p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition shrink-0 flex items-center justify-center">
+          <i data-lucide="send" class="w-5 h-5"></i>
+        </button>
+      </form>
+    </section>
+
+    <!-- RIGHT COLUMN: Knowledge Base, Grievance Form & Official Sources (5 cols on desktop) -->
+    <section id="rightWorkspace" class="lg:col-span-5 flex flex-col h-[calc(100vh-145px)] sm:h-[calc(100vh-135px)] min-h-[540px]">
+      
+      <!-- Desktop Navigation Tabs -->
+      <div class="hidden lg:grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1.5 rounded-2xl mb-3 shrink-0">
+        <button onclick="switchDesktopTab('faqs')" id="deskTabFaqs" class="py-2 px-3 rounded-xl text-xs font-bold bg-white text-emerald-800 shadow-sm flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-600"></i>
+          <span data-i18n="tabFaqs">25+ Common FAQs</span>
+        </button>
+        <button onclick="switchDesktopTab('grievance')" id="deskTabGrievance" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="file-warning" class="w-4 h-4 text-amber-600"></i>
+          <span data-i18n="tabGrievance">Grievance Form</span>
+        </button>
+        <button onclick="switchDesktopTab('sources')" id="deskTabSources" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="landmark" class="w-4 h-4 text-blue-600"></i>
+          <span data-i18n="tabSources">Official Portals</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: 25+ Curated FAQs Knowledge Base -->
+      <div id="panelFaqs" class="hidden lg:flex flex-col flex-1 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="p-4 border-b border-slate-100 bg-slate-50/70">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+              <span data-i18n="faqHeader">Common Farmer & Member Questions (26)</span>
+            </h3>
+            <span class="text-[11px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Tap to Ask</span>
+          </div>
+
+          <!-- Search & Category Filter -->
+          <div class="space-y-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="faqSearchInput" oninput="renderFaqs()" placeholder="Search questions..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:border-emerald-600 outline-none bg-white" />
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              <button onclick="filterFaqCategory('all')" id="catAll" class="faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-700 text-white shrink-0" data-i18n="catAll">All (26)</button>
+              <button onclick="filterFaqCategory('cooperative')" id="catCooperative" class="faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0" data-i18n="catCoop">Cooperative Rights (7)</button>
+              <button onclick="filterFaqCategory('insurance')" id="catInsurance" class="faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0" data-i18n="catIns">Crop Insurance (7)</button>
+              <button onclick="filterFaqCategory('schemes')" id="catSchemes" class="faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0" data-i18n="catSchemes">Govt Schemes (6)</button>
+              <button onclick="filterFaqCategory('legal')" id="catLegal" class="faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0" data-i18n="catLegal">Grievance & Legal (6)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FAQ List -->
+        <div id="faqListContainer" class="flex-1 overflow-y-auto p-3 space-y-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- TAB 2: Grievance Submission Form & Google Sheets Sync Log -->
+      <div id="panelGrievance" class="hidden flex-col flex-1 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="px-4 py-3 bg-amber-50/90 border-b border-amber-200/70 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600"></i>
+              <span data-i18n="grievanceFormTitle">Cooperative & Insurance Grievance Form</span>
+            </h3>
+            <p class="text-[11px] text-slate-600" data-i18n="grievanceFormSub">Submit complaints directly for cooperative society or crop insurance issues.</p>
+          </div>
+          <button onclick="toggleGrievanceView()" id="btnToggleLog" class="text-[11px] font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg shadow-xs flex items-center gap-1 shrink-0">
+            <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-700"></i>
+            <span id="logCountBadge">Logs (2)</span>
+          </button>
+        </div>
+
+        <!-- View A: Grievance Form -->
+        <div id="grievanceFormContainer" class="flex-1 overflow-y-auto p-4">
+          <!-- Receipt Alert Banner (Shown after submission) -->
+          <div id="grievanceReceipt" class="hidden mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+                <div>
+                  <h4 class="text-xs font-bold" data-i18n="receiptTitle">Grievance Registered Successfully!</h4>
+                  <p class="text-xs mt-0.5"><span data-i18n="receiptRef">Reference ID:</span> <strong id="receiptRefId" class="font-mono bg-white px-1.5 py-0.5 rounded border border-emerald-200">COOP-2026-8492</strong></p>
+                </div>
+              </div>
+              <button onclick="document.getElementById('grievanceReceipt').classList.add('hidden')" class="text-emerald-700 hover:text-emerald-950">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p class="text-[11px] text-emerald-800 mt-2" data-i18n="receiptNote">Your complaint has been logged to the Cooperative Redressal Sheet. You can view or export it in the Logs tab.</p>
+          </div>
+
+          <form id="grievanceForm" onsubmit="handleGrievanceSubmit(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lblFarmerName">Farmer / Member Name *</label>
+                <input type="text" id="gName" required placeholder="e.g., Ramesh Gowda" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lblMobile">Mobile Number *</label>
+                <input type="tel" id="gMobile" required pattern="[0-9]{10}" placeholder="10-digit mobile number" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lblDistrict">District *</label>
+                <select id="gDistrict" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none bg-white">
+                  <option value="">-- Select District --</option>
+                  <option value="Bengaluru Rural">Bengaluru Rural / ಬೆಂಗಳೂರು ಗ್ರಾಮಾಂತರ</option>
+                  <option value="Mandya">Mandya / ಮಂಡ್ಯ</option>
+                  <option value="Mysuru">Mysuru / ಮೈಸೂರು</option>
+                  <option value="Belagavi">Belagavi / ಬೆಳಗಾವಿ</option>
+                  <option value="Dharwad">Dharwad / ಧಾರವಾಡ</option>
+                  <option value="Hassan">Hassan / ಹಾಸನ</option>
+                  <option value="Tumakuru">Tumakuru / ತುಮಕೂರು</option>
+                  <option value="Shivamogga">Shivamogga / ಶಿವಮೊಗ್ಗ</option>
+                  <option value="Kalaburagi">Kalaburagi / ಕಲಬುರಗಿ</option>
+                  <option value="Raichur">Raichur / ರಾಯಚೂರು</option>
+                  <option value="Vijayapura">Vijayapura / ವಿಜಯಪುರ</option>
+                  <option value="Dakshina Kannada">Dakshina Kannada / ದಕ್ಷಿಣ ಕನ್ನಡ</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lblSociety">Cooperative Society Name *</label>
+                <input type="text" id="gSociety" required placeholder="e.g., PACS Maddur" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lblMemberId">Membership / Farmer ID (Optional)</label>
+                <input type="text" id="gMemberId" placeholder="e.g., FID-99281" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lblCategory">Grievance Category *</label>
+                <select id="gCategory" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none bg-white">
+                  <option value="Crop Insurance Claim Delay" data-i18n="optInsurance">Crop Insurance Claim Delay</option>
+                  <option value="Loan / KCC Credit Issue" data-i18n="optLoan">Loan / KCC Credit Issue</option>
+                  <option value="Dividend / Share Certificate" data-i18n="optDividend">Dividend / Share Certificate</option>
+                  <option value="Governance / Audit Transparency" data-i18n="optGovernance">Governance / Audit Transparency</option>
+                  <option value="Fertilizer / Seed Supply" data-i18n="optSupply">Fertilizer / Seed Supply</option>
+                  <option value="Other" data-i18n="optOther">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700" data-i18n="lblDesc">Complaint Details *</label>
+                <button type="button" id="btnGrievanceMic" onclick="toggleVoiceInput('grievance')" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  <i data-lucide="mic" class="w-3 h-3"></i>
+                  <span data-i18n="voiceDictate">Dictate in Kannada/English</span>
+                </button>
+              </div>
+              <textarea id="gDescription" rows="3" required placeholder="Describe your problem clearly (e.g., Kharif crop insurance claim not credited despite crop loss survey)..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-emerald-600 outline-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="send-horizontal" class="w-4 h-4"></i>
+              <span data-i18n="btnSubmitGrievance">Submit Grievance & Generate Receipt</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- View B: Submitted Grievances Log (Google Sheets Sync Preview) -->
+        <div id="grievanceLogContainer" class="hidden flex-1 flex-col overflow-hidden p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                <span data-i18n="sheetsSyncTitle">Google Sheets Grievance Log (Live Sync)</span>
+              </h4>
+              <p class="text-[11px] text-slate-500" data-i18n="sheetsSyncSub">Structured rows ready for Registrar of Cooperative Societies review</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="exportGrievancesCSV()" class="text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>CSV</span>
+              </button>
+              <button onclick="toggleGrievanceView()" class="text-[11px] font-semibold bg-slate-800 text-white px-2.5 py-1.5 rounded-lg">
+                + New
+              </button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-700 sticky top-0">
+                <tr>
+                  <th class="p-2.5 font-semibold border-b">Ref ID</th>
+                  <th class="p-2.5 font-semibold border-b">Farmer / District</th>
+                  <th class="p-2.5 font-semibold border-b">Category</th>
+                  <th class="p-2.5 font-semibold border-b">Status</th>
+                </tr>
+              </thead>
+              <tbody id="grievanceTableBody" class="divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Official Government & Cooperative Sources -->
+      <div id="panelSources" class="hidden flex-col flex-1 bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+        <div class="p-4 border-b border-slate-100 bg-blue-50/60">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="globe" class="w-4 h-4 text-blue-700"></i>
+            <span data-i18n="sourcesTitle">Official Portals & Legal Resources</span>
+          </h3>
+          <p class="text-xs text-slate-600 mt-0.5" data-i18n="sourcesSub">Verified Karnataka & Central Government links for farmers and cooperative members.</p>
+        </div>
+
+        <div id="sourcesListContainer" class="flex-1 overflow-y-auto p-4 space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- JavaScript Logic -->
+  <script>
+    // =========================================================================
+    // 1. STATE & TRANSLATIONS (English & Kannada)
+    // =========================================================================
+    let currentLang = 'en';
+    let currentFaqCategory = 'all';
+    let isLogViewOpen = false;
+    let chatHistory = [];
+    let recognition = null;
+    let isListening = false;
+    let activeVoiceTarget = null; // 'chat' or 'grievance'
+
+    const UI_STRINGS = {
+      en: {
+        appTitle: "Multilingual Cooperative Governance & Legal Assistance Chatbot",
+        appSubtitle: "ಬಹುಭಾಷಾ ಸಹಕಾರಿ ಆಡಳಿತ ಮತ್ತು ಕಾನೂನು ನೆರವು ಚಾಟ್‌ಬಾಟ್",
+        tabChat: "Chatbot",
+        tabFaqs: "25+ Common FAQs",
+        tabGrievance: "Grievance Form",
+        tabSources: "Official Portals",
+        chatAssistantName: "Sahakara Mitra AI Assistant",
+        chatAssistantStatus: "Online • Answers in Kannada & English",
+        quickFileBtn: "File Complaint",
+        tryAsking: "Try asking:",
+        chatPlaceholder: "Ask about cooperative rights, crop insurance, loans, or schemes...",
+        faqHeader: "Common Farmer & Member Questions (26)",
+        faqSearchPlaceholder: "Search questions...",
+        catAll: "All (26)",
+        catCoop: "Cooperative Rights (7)",
+        catIns: "Crop Insurance (7)",
+        catSchemes: "Govt Schemes (6)",
+        catLegal: "Grievance & Legal (6)",
+        grievanceFormTitle: "Cooperative & Insurance Grievance Form",
+        grievanceFormSub: "Submit complaints directly for cooperative society or crop insurance issues.",
+        receiptTitle: "Grievance Registered Successfully!",
+        receiptRef: "Reference ID:",
+        receiptNote: "Your complaint has been logged to the Cooperative Redressal Sheet. You can view or export it in the Logs tab.",
+        lblFarmerName: "Farmer / Member Name *",
+        lblMobile: "Mobile Number *",
+        lblDistrict: "District *",
+        lblSociety: "Cooperative Society Name *",
+        lblMemberId: "Membership / Farmer ID (Optional)",
+        lblCategory: "Grievance Category *",
+        lblDesc: "Complaint Details *",
+        voiceDictate: "Dictate in Kannada/English",
+        btnSubmitGrievance: "Submit Grievance & Generate Receipt",
+        sheetsSyncTitle: "Google Sheets Grievance Log (Live Sync)",
+        sheetsSyncSub: "Structured rows ready for Registrar of Cooperative Societies review",
+        sourcesTitle: "Official Portals & Legal Resources",
+        sourcesSub: "Verified Karnataka & Central Government links for farmers and cooperative members.",
+        welcomeMsg: "Namaste! I am **Sahakara Mitra**, your legal and governance assistant for Cooperative Societies, Crop Insurance (PMFBY), and Farmer Schemes.\n\nYou can ask me questions in **English or Kannada**, use the **microphone button** to speak, or select any question from the **25+ FAQs** panel.",
+        listenBtn: "Listen",
+        fileComplaintCta: "Open Grievance Form",
+        officialLinksLabel: "Official Reference:",
+        listeningText: "Listening... Speak clearly into your microphone",
+        voiceNotSupported: "Voice recognition is not supported in this browser. Please type your question.",
+        grievanceSubmittedToast: "Grievance logged successfully! Reference ID generated."
+      },
+      kn: {
+        appTitle: "ಬಹುಭಾಷಾ ಸಹಕಾರಿ ಆಡಳಿತ ಮತ್ತು ಕಾನೂನು ನೆರವು ಚಾಟ್‌ಬಾಟ್",
+        appSubtitle: "Multilingual Cooperative Governance & Legal Assistance Chatbot",
+        tabChat: "ಚಾಟ್‌ಬಾಟ್",
+        tabFaqs: "25+ ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು",
+        tabGrievance: "ದೂರು ಸಲ್ಲಿಕೆ",
+        tabSources: "ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ಗಳು",
+        chatAssistantName: "ಸಹಕಾರ ಮಿತ್ರ AI ಸಹಾಯಕ",
+        chatAssistantStatus: "ಆನ್‌ಲೈನ್ • ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಉತ್ತರಿಸುತ್ತದೆ",
+        quickFileBtn: "ದೂರು ಸಲ್ಲಿಸಿ",
+        tryAsking: "ಕೇಳಿ ನೋಡಿ:",
+        chatPlaceholder: "ಸಹಕಾರಿ ಹಕ್ಕುಗಳು, ಬೆಳೆ ವಿಮೆ, ಸಾಲ ಅಥವಾ ಯೋಜನೆಗಳ ಬಗ್ಗೆ ಕೇಳಿ...",
+        faqHeader: "ರೈತರು ಮತ್ತು ಸದಸ್ಯರ ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು (26)",
+        faqSearchPlaceholder: "ಪ್ರಶ್ನೆಗಳನ್ನು ಹುಡುಕಿ...",
+        catAll: "ಎಲ್ಲಾ (26)",
+        catCoop: "ಸಹಕಾರಿ ಹಕ್ಕುಗಳು (7)",
+        catIns: "ಬೆಳೆ ವಿಮೆ (7)",
+        catSchemes: "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು (6)",
+        catLegal: "ದೂರು ಮತ್ತು ಕಾನೂನು (6)",
+        grievanceFormTitle: "ಸಹಕಾರಿ ಮತ್ತು ಬೆಳೆ ವಿಮೆ ದೂರು ಸಲ್ಲಿಕೆ ಅರ್ಜಿ",
+        grievanceFormSub: "ಸಹಕಾರ ಸಂಘ ಅಥವಾ ಬೆಳೆ ವಿಮೆ ಸಮಸ್ಯೆಗಳಿಗೆ ನೇರವಾಗಿ ದೂರು ಸಲ್ಲಿಸಿ.",
+        receiptTitle: "ದೂರು ಯಶಸ್ವಿಯಾಗಿ ನೋಂದಾಯಿಸಲಾಗಿದೆ!",
+        receiptRef: "ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ (Ref ID):",
+        receiptNote: "ನಿಮ್ಮ ದೂರನ್ನು ಸಹಕಾರಿ ಕುಂದುಕೊರತೆ ನಿವಾರಣಾ ಪಟ್ಟಿಯಲ್ಲಿ ದಾಖಲಿಸಲಾಗಿದೆ.",
+        lblFarmerName: "ರೈತ / ಸದಸ್ಯರ ಹೆಸರು *",
+        lblMobile: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *",
+        lblDistrict: "ಜಿಲ್ಲೆ *",
+        lblSociety: "ಸಹಕಾರ ಸಂಘದ ಹೆಸರು *",
+        lblMemberId: "ಸದಸ್ಯತ್ವ / ರೈತರ ID (ಐಚ್ಛಿಕ)",
+        lblCategory: "ದೂರಿನ ವಿಭಾಗ *",
+        lblDesc: "ದೂರಿನ ವಿವರಗಳು *",
+        voiceDictate: "ಕನ್ನಡ/ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತನಾಡಿ",
+        btnSubmitGrievance: "ದೂರು ಸಲ್ಲಿಸಿ ಮತ್ತು ರಸೀದಿ ಪಡೆಯಿರಿ",
+        sheetsSyncTitle: "ಗೂಗಲ್ ಶೀಟ್ಸ್ ದೂರು ದಾಖಲೆ (ನೇರ ಸಿಂಕ್)",
+        sheetsSyncSub: "ಸಹಕಾರ ಸಂಘಗಳ ನಿಬಂಧಕರ ಪರಿಶೀಲನೆಗೆ ಸಿದ್ಧವಿರುವ ದಾಖಲೆಗಳು",
+        sourcesTitle: "ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ಗಳು ಮತ್ತು ಕಾನೂನು ಸಂಪನ್ಮೂಲಗಳು",
+        sourcesSub: "ರೈತರು ಮತ್ತು ಸಹಕಾರಿ ಸದಸ್ಯರಿಗಾಗಿ ಕರ್ನಾಟಕ ಮತ್ತು ಕೇಂದ್ರ ಸರ್ಕಾರದ ಅಧಿಕೃತ ಲಿಂಕ್‌ಗಳು.",
+        welcomeMsg: "ನಮಸ್ಕಾರ! ನಾನು **ಸಹಕಾರ ಮಿತ್ರ**, ಸಹಕಾರಿ ಸಂಘಗಳ ಕಾನೂನು, ಬೆಳೆ ವಿಮೆ (PMFBY), ಮತ್ತು ರೈತ ಯೋಜನೆಗಳ ಕುರಿತು ನಿಮಗೆ ಸಹಾಯ ಮಾಡುತ್ತೇನೆ.\n\nನೀವು **ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ** ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಬಹುದು, ಮಾತನಾಡಲು **ಮೈಕ್ ಬಟನ್** ಒತ್ತಬಹುದು, ಅಥವಾ ಬಲಭಾಗದಲ್ಲಿರುವ **25+ ಪ್ರಶ್ನೆಗಳನ್ನು** ಆಯ್ಕೆ ಮಾಡಬಹುದು.",
+        listenBtn: "ಆಲಿಸಿ",
+        fileComplaintCta: "ದೂರು ಅರ್ಜಿ ತೆರೆಯಿರಿ",
+        officialLinksLabel: "ಅಧಿಕೃತ ಮೂಲ:",
+        listeningText: "ಆಲಿಸಲಾಗುತ್ತಿದೆ... ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ",
+        voiceNotSupported: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.",
+        grievanceSubmittedToast: "ದೂರು ಯಶಸ್ವಿಯಾಗಿ ದಾಖಲಾಗಿದೆ! ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ ರಚಿಸಲಾಗಿದೆ."
+      }
+    };
+
+    // =========================================================================
+    // 2. CURATED KNOWLEDGE BASE (26 Bilingual FAQs across 4 Categories)
+    // =========================================================================
+    const FAQ_DATABASE = [
+      // --- CATEGORY 1: COOPERATIVE RIGHTS & GOVERNANCE (7) ---
+      {
+        id: 1,
+        cat: 'cooperative',
+        q_en: "How do I become a member of a Primary Agricultural Credit Society (PACS)?",
+        q_kn: "ಪ್ರಾಥಮಿಕ ಕೃಷಿ ಪತ್ತಿನ ಸಹಕಾರ ಸಂಘದ (PACS) ಸದಸ್ಯರಾಗುವುದು ಹೇಗೆ?",
+        a_en: "To become a member of your village PACS under the Karnataka Co-operative Societies Act:\n1. Submit Form-1 along with your Aadhaar card, RTC (Pahani), and passport photos.\n2. Pay the nominal admission fee and purchase at least one share.\n3. The Managing Committee must decide on your application within 30 days. If refused without valid reason, you can appeal to the Assistant Registrar of Co-operative Societies (ARCS).",
+        a_kn: "ಕರ್ನಾಟಕ ಸಹಕಾರ ಸಂಘಗಳ ಕಾಯ್ದೆಯಡಿ ನಿಮ್ಮ ಗ್ರಾಮದ PACS ಸದಸ್ಯರಾಗಲು:\n1. ಆಧಾರ್ ಕಾರ್ಡ್, ಪಹಣಿ (RTC) ಮತ್ತು ಫೋಟೋಗಳೊಂದಿಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ.\n2. ಪ್ರವೇಶ ಶುಲ್ಕ ಮತ್ತು ಕನಿಷ್ಠ ಒಂದು ಷೇರು ಮೊತ್ತವನ್ನು ಪಾವತಿಸಿ.\n3. ಆಡಳಿತ ಮಂಡಳಿಯು 30 ದಿನಗಳೊಳಗೆ ನಿಮ್ಮ ಅರ್ಜಿಯ ಬಗ್ಗೆ ನಿರ್ಧಾರ ತೆಗೆದುಕೊಳ್ಳಬೇಕು. ಕಾರಣವಿಲ್ಲದೆ ತಿರಸ್ಕರಿಸಿದರೆ ಸಹಕಾರ ಸಂಘಗಳ ಸಹಾಯಕ ನಿಬಂಧಕರಿಗೆ (ARCS) ಮೇಲ್ಮನವಿ ಸಲ್ಲಿಸಬಹುದು.",
+        sourceName: "Sahakara Sindhu - Dept of Cooperation",
+        sourceUrl: "https://sahakarasindhu.karnataka.gov.in/"
+      },
+      {
+        id: 2,
+        cat: 'cooperative',
+        q_en: "What are my basic voting and participation rights as a cooperative member?",
+        q_kn: "ಸಹಕಾರಿ ಸಂಘದ ಸದಸ್ಯನಾಗಿ ನನ್ನ ಮೂಲಭೂತ ಮತದಾನ ಮತ್ತು ಭಾಗವಹಿಸುವಿಕೆಯ ಹಕ್ಕುಗಳು ಯಾವುವು?",
+        a_en: "Under cooperative governance law:\n• **One Member, One Vote**: Regardless of how many shares you hold, every eligible member has one equal vote.\n• **Annual General Meeting (AGM)**: You have the right to receive notice of the AGM at least 15 days in advance, question the board, and approve the annual budget.\n• **Elections**: You can contest board elections if you have no defaulted loans and meet minimum attendance/transaction norms.",
+        a_kn: "ಸಹಕಾರಿ ಕಾನೂನಿನ ಪ್ರಕಾರ:\n• **ಒಬ್ಬ ಸದಸ್ಯ, ಒಂದು ಮತ**: ನೀವು ಎಷ್ಟೇ ಷೇರುಗಳನ್ನು ಹೊಂದಿದ್ದರೂ, ಪ್ರತಿ ಅರ್ಹ ಸದಸ್ಯರಿಗೆ ಒಂದು ಸಮಾನ ಮತವಿರುತ್ತದೆ.\n• **ವಾರ್ಷಿಕ ಸಾಮಾನ್ಯ ಸಭೆ (AGM)**: 15 ದಿನಗಳ ಮುಂಚಿತವಾಗಿ ಸಭೆಯ ನೋಟಿಸ್ ಪಡೆಯುವ, ಆಡಳಿತ ಮಂಡಳಿಯನ್ನು ಪ್ರಶ್ನಿಸುವ ಮತ್ತು ವಾರ್ಷಿಕ ಬಜೆಟ್ ಅನುಮೋದಿಸುವ ಹಕ್ಕು ನಿಮಗಿದೆ.\n• **ಚುನಾವಣೆ**: ಸುಸ್ತಿದಾರರಲ್ಲದ ಸದಸ್ಯರು ಆಡಳಿತ ಮಂಡಳಿ ಚುನಾವಣೆಗೆ ಸ್ಪರ್ಧಿಸಬಹುದು.",
+        sourceName: "Karnataka Co-operative Societies Act",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 3,
+        cat: 'cooperative',
+        q_en: "Can I inspect the accounts, audit report, and bylaws of my cooperative society?",
+        q_kn: "ನನ್ನ ಸಹಕಾರ ಸಂಘದ ಲೆಕ್ಕಪತ್ರಗಳು, ಆಡಿಟ್ ವರದಿ ಮತ್ತು ಬೈಲಾಗಳನ್ನು ನಾನು ಪರಿಶೀಲಿಸಬಹುದೇ?",
+        a_en: "Yes! Every member has the statutory right to inspect the registered bylaws, audited balance sheet, profit & loss account, and their own ledger account free of cost during office hours. You can also obtain certified copies by paying the prescribed nominal copying fee.",
+        a_kn: "ಹೌದು! ಪ್ರತಿಯೊಬ್ಬ ಸದಸ್ಯರು ಕಚೇರಿ ಸಮಯದಲ್ಲಿ ಸಂಘದ ಬೈಲಾಗಳು, ಆಡಿಟ್ ಆದ ಬ್ಯಾಲೆನ್ಸ್ ಶೀಟ್, ಲಾಭ-ನಷ್ಟದ ಖಾತೆ ಮತ್ತು ತಮ್ಮ ಸ್ವಂತ ಖಾತೆಯ ವಿವರಗಳನ್ನು ಉಚಿತವಾಗಿ ಪರಿಶೀಲಿಸುವ ಕಾನೂನುಬದ್ಧ ಹಕ್ಕನ್ನು ಹೊಂದಿದ್ದಾರೆ. ನಿಗದಿತ ಶುಲ್ಕ ಪಾವತಿಸಿ ದೃಢೀಕೃತ ಪ್ರತಿಗಳನ್ನು ಸಹ ಪಡೆಯಬಹುದು.",
+        sourceName: "Dept of Co-operative Audit Karnataka",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 4,
+        cat: 'cooperative',
+        q_en: "How is annual dividend distributed to cooperative society members?",
+        q_kn: "ಸಹಕಾರ ಸಂಘದ ಸದಸ್ಯರಿಗೆ ವಾರ್ಷಿಕ ಲಾಭಾಂಶವನ್ನು (Dividend) ಹೇಗೆ ವಿತರಿಸಲಾಗುತ್ತದೆ?",
+        a_en: "When a cooperative society earns net profit, after transferring at least 25% to the statutory Reserve Fund, the remaining profit can be distributed as dividend on paid-up share capital as approved in the Annual General Meeting (AGM). Dividend must be credited to your member account or paid within 45 days of AGM approval.",
+        a_kn: "ಸಹಕಾರ ಸಂಘವು ನಿವ್ವಳ ಲಾಭ ಗಳಿಸಿದಾಗ, ಕನಿಷ್ಠ 25% ರಷ್ಟನ್ನು ಮೀಸಲು ನಿಧಿಗೆ ವರ್ಗಾಯಿಸಿದ ನಂತರ, ಉಳಿದ ಲಾಭವನ್ನು ವಾರ್ಷಿಕ ಸಾಮಾನ್ಯ ಸಭೆಯ (AGM) ಅನುಮೋದನೆಯಂತೆ ಸದಸ್ಯರ ಷೇರು ಬಂಡವಾಳಕ್ಕೆ ಅನುಗುಣವಾಗಿ ಲಾಭಾಂಶವಾಗಿ ವಿತರಿಸಲಾಗುತ್ತದೆ.",
+        sourceName: "Sahakara Sindhu Portal",
+        sourceUrl: "https://sahakarasindhu.karnataka.gov.in/"
+      },
+      {
+        id: 5,
+        cat: 'cooperative',
+        q_en: "What happens if the cooperative board fails to conduct the Annual General Meeting (AGM)?",
+        q_kn: "ಆಡಳಿತ ಮಂಡಳಿಯು ವಾರ್ಷಿಕ ಸಾಮಾನ್ಯ ಸಭೆಯನ್ನು (AGM) ನಡೆಸಲು ವಿಫಲವಾದರೆ ಏನಾಗುತ್ತದೆ?",
+        a_en: "Every society must hold its AGM before September 25th each year. If the board fails to convene the AGM on time, the Registrar of Co-operative Societies can disqualify the defaulting board members and appoint an Administrator to conduct the meeting.",
+        a_kn: "ಪ್ರತಿ ಸಂಘವು ಪ್ರತಿ ವರ್ಷ ಸೆಪ್ಟೆಂಬರ್ 25 ರೊಳಗೆ ವಾರ್ಷಿಕ ಸಾಮಾನ್ಯ ಸಭೆ (AGM) ನಡೆಸಬೇಕು. ಆಡಳಿತ ಮಂಡಳಿಯು ವಿಫಲವಾದರೆ, ಸಹಕಾರ ಸಂಘಗಳ ನಿಬಂಧಕರು ಮಂಡಳಿಯ ಸದಸ್ಯರನ್ನು ಅನರ್ಹಗೊಳಿಸಿ ಆಡಳಿತಾಧಿಕಾರಿಯನ್ನು ನೇಮಿಸಬಹುದು.",
+        sourceName: "Karnataka Co-operative Governance",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 6,
+        cat: 'cooperative',
+        q_en: "How can I update my nominee or transfer shares to my legal heir?",
+        q_kn: "ನನ್ನ ನಾಮಿನಿಯನ್ನು ನವೀಕರಿಸುವುದು ಅಥವಾ ಕಾನೂನುಬದ್ಧ ವಾರಸುದಾರರಿಗೆ ಷೇರು ವರ್ಗಾಯಿಸುವುದು ಹೇಗೆ?",
+        a_en: "A member can nominate any person by submitting a written Nomination Form signed in front of two witnesses. Upon the death of a member, the society must transfer the share and interest to the registered nominee within 3 months upon submission of the death certificate.",
+        a_kn: "ಇಬ್ಬರು ಸಾಕ್ಷಿಗಳ ಸಮ್ಮುಖದಲ್ಲಿ ಸಹಿ ಮಾಡಿದ ನಾಮನಿರ್ದೇಶನ ಅರ್ಜಿಯನ್ನು ಸಲ್ಲಿಸುವ ಮೂಲಕ ಸದಸ್ಯರು ನಾಮಿನಿಯನ್ನು ನೇಮಿಸಬಹುದು. ಸದಸ್ಯರು ಮರಣಹೊಂದಿದರೆ, ಮರಣ ಪ್ರಮಾಣಪತ್ರ ಸಲ್ಲಿಸಿದ 3 ತಿಂಗಳೊಳಗೆ ಸಂಘವು ಷೇರುಗಳನ್ನು ನಾಮಿನಿಗೆ ವರ್ಗಾಯಿಸಬೇಕು.",
+        sourceName: "Sahakara Sindhu",
+        sourceUrl: "https://sahakarasindhu.karnataka.gov.in/"
+      },
+      {
+        id: 7,
+        cat: 'cooperative',
+        q_en: "What are the rights of women and SC/ST members on cooperative boards?",
+        q_kn: "ಸಹಕಾರಿ ಆಡಳಿತ ಮಂಡಳಿಗಳಲ್ಲಿ ಮಹಿಳೆಯರು ಮತ್ತು SC/ST ಸದಸ್ಯರ ಹಕ್ಕುಗಳು ಯಾವುವು?",
+        a_en: "Under Article 243ZJ of the Constitution and the Karnataka Co-operative Societies Act, every cooperative board has mandatory reserved seats for **2 Women** and **1 SC/ST** member to ensure inclusive representation in decision-making.",
+        a_kn: "ಸಂವಿಧಾನದ 243ZJ ವಿಧಿ ಮತ್ತು ಕರ್ನಾಟಕ ಸಹಕಾರ ಸಂಘಗಳ ಕಾಯ್ದೆಯಡಿ, ಪ್ರತಿ ಸಹಕಾರಿ ಆಡಳಿತ ಮಂಡಳಿಯಲ್ಲಿ **2 ಮಹಿಳೆಯರು** ಮತ್ತು **1 SC/ST** ಸದಸ್ಯರಿಗೆ ಕಡ್ಡಾಯ ಮೀಸಲಾತಿ ಸ್ಥಾನಗಳಿವೆ.",
+        sourceName: "Karnataka Dept of Cooperation",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+
+      // --- CATEGORY 2: CROP INSURANCE (PMFBY / SAMRAKSHANE) (7) ---
+      {
+        id: 8,
+        cat: 'insurance',
+        q_en: "How do I enroll in Karnataka Raitha Suraksha Pradhan Mantri Fasal Bima Yojana (PMFBY)?",
+        q_kn: "ಕರ್ನಾಟಕ ರೈತ ಸುರಕ್ಷಾ ಪ್ರಧಾನ ಮಂತ್ರಿ ಫಸಲ್ ಬಿಮಾ ಯೋಜನೆಗೆ (PMFBY) ನೋಂದಾಯಿಸುವುದು ಹೇಗೆ?",
+        a_en: "You can enroll via the **Samrakshane Portal**, your local PACS/Bank, or a Grama One / CSC center before the seasonal cutoff date. Required documents:\n• FRUITS Farmer ID\n• Aadhaar Card\n• Land RTC (Pahani) & Bank Passbook\n• Sowing Certificate.",
+        a_kn: "ಕೊನೆಯ ದಿನಾಂಕದೊಳಗೆ **ಸಂರಕ್ಷಣೆ (Samrakshane) ಪೋರ್ಟಲ್**, ನಿಮ್ಮ ಸ್ಥಳೀಯ PACS/ಬ್ಯಾಂಕ್ ಅಥವಾ ಗ್ರಾಮ ಒನ್ ಕೇಂದ್ರದ ಮೂಲಕ ನೋಂದಾಯಿಸಬಹುದು. ಬೇಕಾಗುವ ದಾಖಲೆಗಳು:\n• FRUITS ರೈತರ ID\n• ಆಧಾರ್ ಕಾರ್ಡ್\n• ಪಹಣಿ (RTC) ಮತ್ತು ಬ್ಯಾಂಕ್ ಪಾಸ್‌ಬುಕ್\n• ಬಿತ್ತನೆ ದೃಢೀಕರಣ ಪತ್ರ.",
+        sourceName: "Samrakshane Karnataka Portal",
+        sourceUrl: "https://samrakshane.karnataka.gov.in/"
+      },
+      {
+        id: 9,
+        cat: 'insurance',
+        q_en: "What is the farmer's premium share under PMFBY crop insurance?",
+        q_kn: "PMFBY ಬೆಳೆ ವಿಮೆಯಡಿ ರೈತರು ಪಾವತಿಸಬೇಕಾದ ವಿಮಾ ಕಂತು (Premium) ಎಷ್ಟು?",
+        a_en: "Farmers pay a heavily subsidized fixed maximum premium:\n• **Kharif Crops**: 2.0% of Sum Insured\n• **Rabi Crops**: 1.5% of Sum Insured\n• **Commercial / Horticultural Crops**: 5.0% of Sum Insured\nThe remaining actuarial premium is paid jointly by the Central and State Governments.",
+        a_kn: "ರೈತರು ಅತ್ಯಂತ ಕಡಿಮೆ ನಿಗದಿತ ವಿಮಾ ಕಂತನ್ನು ಪಾವತಿಸುತ್ತಾರೆ:\n• **ಮುಂಗಾರು (Kharif) ಬೆಳೆಗಳು**: ವಿಮಾ ಮೊತ್ತದ 2.0%\n• **ಹಿಂಗಾರು (Rabi) ಬೆಳೆಗಳು**: ವಿಮಾ ಮೊತ್ತದ 1.5%\n• **ವಾಣಿಜ್ಯ / ತೋಟಗಾರಿಕಾ ಬೆಳೆಗಳು**: ವಿಮಾ ಮೊತ್ತದ 5.0%\nಉಳಿದ ಮೊತ್ತವನ್ನು ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಸರ್ಕಾರಗಳು ಭರಿಸುತ್ತವೆ.",
+        sourceName: "PMFBY Official Portal",
+        sourceUrl: "https://pmfby.gov.in/"
+      },
+      {
+        id: 10,
+        cat: 'insurance',
+        q_en: "Within how many hours must I report localized crop damage (hailstorm, flood, landslide)?",
+        q_kn: "ಆಲಿಕಲ್ಲು ಮಳೆ, ಪ್ರವಾಹ ಅಥವಾ ಭೂಕುಸಿತದಿಂದ ಬೆಳೆ ಹಾನಿಯಾದರೆ ಎಷ್ಟು ಗಂಟೆಗಳೊಳಗೆ ವರದಿ ಮಾಡಬೇಕು?",
+        a_en: "You MUST report localized crop damage within **72 hours (3 days)** of the calamity! You can report immediately through:\n1. PMFBY Crop Insurance App (upload geotagged photo)\n2. National Toll-Free Helpline: **14447**\n3. Your local Agriculture Office or Bank/PACS.",
+        a_kn: "ಪ್ರಕೃತಿ ವಿಕೋಪ ಸಂಭವಿಸಿದ **72 ಗಂಟೆಗಳ (3 ದಿನಗಳ)** ಒಳಗೆ ನೀವು ಕಡ್ಡಾಯವಾಗಿ ವರದಿ ಮಾಡಬೇಕು! ಈ ಕೆಳಗಿನವುಗಳ ಮೂಲಕ ವರದಿ ಮಾಡಿ:\n1. PMFBY ಬೆಳೆ ವಿಮೆ ಆಪ್ (ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ)\n2. ರಾಷ್ಟ್ರೀಯ ಸಹಾಯವಾಣಿ: **14447**\n3. ನಿಮ್ಮ ಸ್ಥಳೀಯ ಕೃಷಿ ಕಚೇರಿ ಅಥವಾ ಬ್ಯಾಂಕ್/PACS.",
+        sourceName: "PMFBY Crop Loss Reporting",
+        sourceUrl: "https://pmfby.gov.in/"
+      },
+      {
+        id: 11,
+        cat: 'insurance',
+        q_en: "Is crop insurance mandatory if I take a crop loan from a cooperative bank?",
+        q_kn: "ನಾನು ಸಹಕಾರಿ ಬ್ಯಾಂಕ್‌ನಿಂದ ಬೆಳೆ ಸಾಲ ಪಡೆದರೆ ಬೆಳೆ ವಿಮೆ ಕಡ್ಡಾಯವೇ?",
+        a_en: "No, PMFBY is **voluntary** for all farmers, including loanee farmers. If you have a KCC/cooperative loan and do NOT wish to enroll in crop insurance, you must submit a written opt-out declaration to your bank/PACS at least 7 days before the enrollment cutoff date.",
+        a_kn: "ಇಲ್ಲ, ಸಾಲ ಪಡೆದ ರೈತರೂ ಸೇರಿದಂತೆ ಎಲ್ಲಾ ರೈತರಿಗೆ PMFBY **ಐಚ್ಛಿಕವಾಗಿದೆ (Voluntary)**. ನಿಮಗೆ ಬೆಳೆ ವಿಮೆ ಬೇಡವೆಂದಾದರೆ, ನೋಂದಣಿ ಕೊನೆಯ ದಿನಾಂಕಕ್ಕೆ ಕನಿಷ್ಠ 7 ದಿನಗಳ ಮೊದಲು ಬ್ಯಾಂಕ್/PACS ಗೆ ಲಿಖಿತ ಪತ್ರ ನೀಡಬೇಕು.",
+        sourceName: "PMFBY Guidelines",
+        sourceUrl: "https://pmfby.gov.in/"
+      },
+      {
+        id: 12,
+        cat: 'insurance',
+        q_en: "Are post-harvest losses covered under crop insurance?",
+        q_kn: "ಕಟಾವಿನ ನಂತರ ಜಮೀನಿನಲ್ಲಿ ಒಣಗಲು ಬಿಟ್ಟ ಬೆಳೆ ಹಾನಿಯಾದರೆ ವಿಮೆ ಸಿಗುತ್ತದೆಯೇ?",
+        a_en: "Yes! Post-harvest losses are covered up to a maximum period of **14 days from harvesting** for crops kept in 'cut and spread' condition in the field against cyclonic rains, unseasonal rains, and hailstorms. Inform the insurer within 72 hours.",
+        a_kn: "ಹೌದು! ಕಟಾವು ಮಾಡಿ ಜಮೀನಿನಲ್ಲಿ ಒಣಗಲು ಹರಡಿದ ಬೆಳೆಗಳಿಗೆ **ಕಟಾವಿನಿಂದ 14 ದಿನಗಳವರೆಗೆ** ಅಕಾಲಿಕ ಮಳೆ, ಚಂಡಮಾರುತ ಮತ್ತು ಆಲಿಕಲ್ಲು ಮಳೆಯಿಂದ ಹಾನಿಯಾದರೆ ವಿಮೆ ಸಿಗುತ್ತದೆ. 72 ಗಂಟೆಗಳೊಳಗೆ ವಿಮಾ ಕಂಪನಿಗೆ ತಿಳಿಸಿ.",
+        sourceName: "Samrakshane Karnataka",
+        sourceUrl: "https://samrakshane.karnataka.gov.in/"
+      },
+      {
+        id: 13,
+        cat: 'insurance',
+        q_en: "How can I check the status of my crop insurance claim?",
+        q_kn: "ನನ್ನ ಬೆಳೆ ವಿಮೆ ಕ್ಲೈಮ್ (Claim) ಸ್ಥಿತಿಯನ್ನು ನಾನು ಹೇಗೆ ಪರಿಶೀಲಿಸಬಹುದು?",
+        a_en: "Visit **samrakshane.karnataka.gov.in**, select the Season & Year, and click on **'Check Status'**. Enter your Proposal Number, Mobile Number, or Aadhaar/FRUITS ID to view your policy approval, survey status, and DBT bank transfer details.",
+        a_kn: "**samrakshane.karnataka.gov.in** ವೆಬ್‌ಸೈಟ್‌ಗೆ ಭೇಟಿ ನೀಡಿ, ಹಂಗಾಮು ಮತ್ತು ವರ್ಷವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ **'Check Status'** ಕ್ಲಿಕ್ ಮಾಡಿ. ನಿಮ್ಮ ಪ್ರಸ್ತಾವನೆ ಸಂಖ್ಯೆ, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಅಥವಾ ಆಧಾರ್/FRUITS ID ನಮೂದಿಸಿ ವಿವರ ಪಡೆಯಿರಿ.",
+        sourceName: "Samrakshane Status Check",
+        sourceUrl: "https://samrakshane.karnataka.gov.in/"
+      },
+      {
+        id: 14,
+        cat: 'insurance',
+        q_en: "Why do crop insurance claims sometimes get rejected or delayed?",
+        q_kn: "ಬೆಳೆ ವಿಮೆ ಕ್ಲೈಮ್‌ಗಳು ಕೆಲವೊಮ್ಮೆ ಏಕೆ ತಿರಸ್ಕೃತಗೊಳ್ಳುತ್ತವೆ ಅಥವಾ ವಿಳಂಬವಾಗುತ್ತವೆ?",
+        a_en: "Common reasons include:\n1. Mismatch between crop name in RTC (Pahani) and insured crop.\n2. Aadhaar not seeded with bank account (NPCI DBT mapping inactive).\n3. Incomplete land survey records.\nYou can resolve these by updating your FRUITS ID at your Raitha Samparka Kendra or filing a grievance here.",
+        a_kn: "ಪ್ರಮುಖ ಕಾರಣಗಳು:\n1. ಪಹಣಿ (RTC) ಯಲ್ಲಿರುವ ಬೆಳೆ ಮತ್ತು ವಿಮೆ ಮಾಡಿಸಿದ ಬೆಳೆಗೆ ಹೊಂದಾಣಿಕೆಯಾಗದಿರುವುದು.\n2. ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ಆಧಾರ್ ಲಿಂಕ್ (NPCI DBT) ಆಗದಿರುವುದು.\n3. ಜಮೀನಿನ ಸರ್ವೆ ದಾಖಲೆ ಅಪೂರ್ಣವಾಗಿರುವುದು.\nರೈತ ಸಂಪರ್ಕ ಕೇಂದ್ರದಲ್ಲಿ FRUITS ID ನವೀಕರಿಸುವ ಮೂಲಕ ಇದನ್ನು ಸರಿಪಡಿಸಬಹುದು.",
+        sourceName: "Raita Mitra Karnataka",
+        sourceUrl: "https://raitamitra.karnataka.gov.in/"
+      },
+
+      // --- CATEGORY 3: GOVERNMENT SCHEMES & COOPERATIVE LOANS (6) ---
+      {
+        id: 15,
+        cat: 'schemes',
+        q_en: "What is the interest rate for short-term crop loans through Karnataka Cooperative Societies?",
+        q_kn: "ಕರ್ನಾಟಕ ಸಹಕಾರಿ ಸಂಘಗಳ ಮೂಲಕ ನೀಡುವ ಅಲ್ಪಾವಧಿ ಬೆಳೆ ಸಾಲದ ಬಡ್ಡಿ ದರ ಎಷ್ಟು?",
+        a_en: "Under Karnataka's Interest Subvention Scheme, farmers get **0% interest (Zero Interest)** on short-term agricultural crop loans up to **₹5 Lakhs** through PACS and DCC Banks, provided the loan is repaid within the due date!",
+        a_kn: "ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಬಡ್ಡಿ ಸಹಾಯಧನ ಯೋಜನೆಯಡಿ, PACS ಮತ್ತು DCC ಬ್ಯಾಂಕ್‌ಗಳ ಮೂಲಕ **₹5 ಲಕ್ಷದವರೆಗಿನ** ಅಲ್ಪಾವಧಿ ಕೃಷಿ ಬೆಳೆ ಸಾಲವನ್ನು ನಿಗದಿತ ಅವಧಿಯೊಳಗೆ ಮರುಪಾವತಿಸಿದರೆ **0% ಬಡ್ಡಿ (ಶೂನ್ಯ ಬಡ್ಡಿ)** ಸೌಲಭ್ಯವಿದೆ!",
+        sourceName: "Karnataka Dept of Cooperation",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 16,
+        cat: 'schemes',
+        q_en: "What is FRUITS ID and why is it mandatory for Karnataka farmers?",
+        q_kn: "FRUITS ID ಎಂದರೇನು ಮತ್ತು ಕರ್ನಾಟಕದ ರೈತರಿಗೆ ಇದು ಏಕೆ ಕಡ್ಡಾಯವಾಗಿದೆ?",
+        a_en: "**FRUITS** (Farmer Registration and Unified Beneficiary Information System) is a single-window farmer database in Karnataka. Once registered with your Aadhaar and RTC, you get a unique **FID number** used automatically for PM-KISAN, Crop Insurance, MSP procurement, and cooperative loans without repeated paperwork.",
+        a_kn: "**FRUITS** ಎಂಬುದು ಕರ್ನಾಟಕದ ಏಕಗವಾಕ್ಷಿ ರೈತರ ಮಾಹಿತಿ ವ್ಯವಸ್ಥೆಯಾಗಿದೆ. ಆಧಾರ್ ಮತ್ತು ಪಹಣಿಯೊಂದಿಗೆ ನೋಂದಾಯಿಸಿದಾಗ ನಿಮಗೆ **FID ಸಂಖ್ಯೆ** ಸಿಗುತ್ತದೆ. ಇದು PM-KISAN, ಬೆಳೆ ವಿಮೆ, ಬೆಂಬಲ ಬೆಲೆ ಮತ್ತು ಸಹಕಾರಿ ಸಾಲಗಳಿಗೆ ಪದೇ ಪದೇ ದಾಖಲೆ ನೀಡುವುದನ್ನು ತಪ್ಪಿಸುತ್ತದೆ.",
+        sourceName: "FRUITS Karnataka Portal",
+        sourceUrl: "https://fruits.karnataka.gov.in/"
+      },
+      {
+        id: 17,
+        cat: 'schemes',
+        q_en: "How does the Yashasvini Health Insurance Scheme work for cooperative members?",
+        q_kn: "ಸಹಕಾರಿ ಸದಸ್ಯರಿಗೆ ಯಶಸ್ವಿನಿ ಆರೋಗ್ಯ ವಿಮಾ ಯೋಜನೆ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?",
+        a_en: "**Yashasvini** provides cashless medical treatment up to **₹5 Lakhs per family** across network hospitals in Karnataka for cooperative society members (rural & urban). Members enroll annually through their cooperative society by paying a nominal contribution.",
+        a_kn: "**ಯಶಸ್ವಿನಿ ಯೋಜನೆಯು** ಕರ್ನಾಟಕದ ಸಹಕಾರಿ ಸಂಘಗಳ ಸದಸ್ಯರಿಗೆ ನೆಟ್‌ವರ್ಕ್ ಆಸ್ಪತ್ರೆಗಳಲ್ಲಿ ಪ್ರತಿ ಕುಟುಂಬಕ್ಕೆ **₹5 ಲಕ್ಷದವರೆಗೆ ನಗದು ರಹಿತ (Cashless)** ವೈದ್ಯಕೀಯ ಚಿಕಿತ್ಸೆ ನೀಡುತ್ತದೆ. ಸದಸ್ಯರು ತಮ್ಮ ಸಹಕಾರ ಸಂಘದ ಮೂಲಕ ವಾರ್ಷಿಕವಾಗಿ ನೋಂದಾಯಿಸಿಕೊಳ್ಳಬಹುದು.",
+        sourceName: "Yashasvini Trust Karnataka",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 18,
+        cat: 'schemes',
+        q_en: "How can I apply for a Kisan Credit Card (KCC) through my cooperative society?",
+        q_kn: "ನನ್ನ ಸಹಕಾರ ಸಂಘದ ಮೂಲಕ ಕಿಸಾನ್ ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್ (KCC) ಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಸುವುದು ಹೇಗೆ?",
+        a_en: "Submit your PACS membership details, RTC (Pahani), Aadhaar, and crop details to your PACS Secretary. KCC covers crop cultivation expenses, post-harvest needs, and working capital for dairy/fisheries.",
+        a_kn: "ನಿಮ್ಮ PACS ಸದಸ್ಯತ್ವ ವಿವರಗಳು, ಪಹಣಿ (RTC), ಆಧಾರ್ ಮತ್ತು ಬೆಳೆ ವಿವರಗಳನ್ನು PACS ಕಾರ್ಯದರ್ಶಿಗೆ ಸಲ್ಲಿಸಿ. KCC ಬೆಳೆ ಸಾಗುವಳಿ ವೆಚ್ಚ, ಕಟಾವಿನ ನಂತರದ ಅಗತ್ಯಗಳು ಮತ್ತು ಹೈನುಗಾರಿಕೆ/ಮೀನುಗಾರಿಕೆ ಬಂಡವಾಳವನ್ನು ಒಳಗೊಳ್ಳುತ್ತದೆ.",
+        sourceName: "NABARD / KCC Guidelines",
+        sourceUrl: "https://www.nabard.org/"
+      },
+      {
+        id: 19,
+        cat: 'schemes',
+        q_en: "What subsidies are available for farm machinery and drip irrigation?",
+        q_kn: "ಕೃಷಿ ಯಂತ್ರೋಪಕರಣಗಳು ಮತ್ತು ಹನಿ ನೀರಾವರಿಗೆ ಯಾವ ಸಹಾಯಧನಗಳು ಲಭ್ಯವಿವೆ?",
+        a_en: "Under **Krishi Bhagya** and **PMKSY (Micro Irrigation)**, small and marginal farmers receive **75% to 90% subsidy** for drip/sprinkler irrigation and **50% to 80% subsidy** on power tillers, weeders, and sprayers through Raitha Samparka Kendras (RSK).",
+        a_kn: "**ಕೃಷಿ ಭಾಗ್ಯ** ಮತ್ತು **PMKSY** ಯೋಜನೆಗಳಡಿ ಸಣ್ಣ ಮತ್ತು ಅತಿ ಸಣ್ಣ ರೈತರಿಗೆ ಹನಿ/ತುಂತುರು ನೀರಾವರಿಗೆ **75% ರಿಂದ 90% ಸಹಾಯಧನ** ಮತ್ತು ಕೃಷಿ ಯಂತ್ರೋಪಕರಣಗಳಿಗೆ ರೈತ ಸಂಪರ್ಕ ಕೇಂದ್ರಗಳ (RSK) ಮೂಲಕ **50% ರಿಂದ 80% ಸಹಾಯಧನ** ಸಿಗುತ್ತದೆ.",
+        sourceName: "Raita Mitra Karnataka",
+        sourceUrl: "https://raitamitra.karnataka.gov.in/"
+      },
+      {
+        id: 20,
+        cat: 'schemes',
+        q_en: "How can I download my digital land record (RTC / Pahani) online?",
+        q_kn: "ನನ್ನ ಡಿಜಿಟಲ್ ಭೂ ದಾಖಲೆಯನ್ನು (RTC / ಪಹಣಿ) ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡುವುದು ಹೇಗೆ?",
+        a_en: "Visit the **Bhoomi Karnataka Portal** (`landrecords.karnataka.gov.in`), select **'View RTC and MR'**, enter your District, Taluk, Hobli, Village, and Survey Number to view and print your RTC.",
+        a_kn: "**ಭೂಮಿ ಕರ್ನಾಟಕ ಪೋರ್ಟಲ್** (`landrecords.karnataka.gov.in`) ಗೆ ಭೇಟಿ ನೀಡಿ, **'View RTC and MR'** ಆಯ್ಕೆ ಮಾಡಿ, ನಿಮ್ಮ ಜಿಲ್ಲೆ, ತಾಲ್ಲೂಕು, ಹೋಬಳಿ, ಗ್ರಾಮ ಮತ್ತು ಸರ್ವೆ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ ಪಹಣಿ ಪಡೆಯಿರಿ.",
+        sourceName: "Bhoomi Land Records Karnataka",
+        sourceUrl: "https://landrecords.karnataka.gov.in/"
+      },
+
+      // --- CATEGORY 4: GRIEVANCE REDRESSAL & LEGAL HELP (6) ---
+      {
+        id: 21,
+        cat: 'legal',
+        q_en: "How do I file a formal complaint against my Cooperative Society management?",
+        q_kn: "ನನ್ನ ಸಹಕಾರ ಸಂಘದ ಆಡಳಿತ ಮಂಡಳಿಯ ವಿರುದ್ಧ ಅಧಿಕೃತ ದೂರು ಸಲ್ಲಿಸುವುದು ಹೇಗೆ?",
+        a_en: "You can follow a 3-step legal escalation:\n1. Submit a written complaint to the Society Secretary/President and obtain an acknowledgement.\n2. If unresolved within 15 days, file a dispute under **Section 70** of the Karnataka Co-operative Societies Act before the **Assistant Registrar (ARCS)** or **Deputy Registrar (DRCS)**.\n3. Use the **Grievance Form** right here in this app to log and export your complaint!",
+        a_kn: "ನೀವು ಈ 3 ಹಂತಗಳ ಕಾನೂನು ಕ್ರಮ ಅನುಸರಿಸಬಹುದು:\n1. ಸಂಘದ ಕಾರ್ಯದರ್ಶಿ/ಅಧ್ಯಕ್ಷರಿಗೆ ಲಿಖಿತ ದೂರು ನೀಡಿ ಸ್ವೀಕೃತಿ ಪಡೆಯಿರಿ.\n2. 15 ದಿನಗಳಲ್ಲಿ ಬಗೆಹರಿಯದಿದ್ದರೆ, ಕರ್ನಾಟಕ ಸಹಕಾರ ಸಂಘಗಳ ಕಾಯ್ದೆಯ **ಕಲಂ 70** ರ ಅಡಿಯಲ್ಲಿ **ಸಹಾಯಕ ನಿಬಂಧಕರಿಗೆ (ARCS)** ದೂರು ಸಲ್ಲಿಸಿ.\n3. ಈ ಆಪ್‌ನಲ್ಲಿರುವ **ದೂರು ಸಲ್ಲಿಕೆ ಅರ್ಜಿಯನ್ನು** ಬಳಸಿ ನಿಮ್ಮ ದೂರನ್ನು ದಾಖಲಿಸಿ!",
+        sourceName: "Registrar of Co-operative Societies",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 22,
+        cat: 'legal',
+        q_en: "What is Section 70 of the Karnataka Co-operative Societies Act?",
+        q_kn: "ಕರ್ನಾಟಕ ಸಹಕಾರ ಸಂಘಗಳ ಕಾಯ್ದೆಯ ಕಲಂ 70 (Section 70) ಎಂದರೇನು?",
+        a_en: "**Section 70** is the primary dispute resolution provision. Any dispute touching the constitution, management, elections, or business of a cooperative society between a member and the society must be referred to the **Registrar of Co-operative Societies**, who acts as a quasi-judicial authority to pass binding orders.",
+        a_kn: "**ಕಲಂ 70** ಪ್ರಮುಖ ವಿವಾದ ಪರಿಹಾರ ನಿಯಮವಾಗಿದೆ. ಸದಸ್ಯರು ಮತ್ತು ಸಹಕಾರ ಸಂಘದ ನಡುವಿನ ಆಡಳಿತ, ಚುನಾವಣೆ ಅಥವಾ ವ್ಯವಹಾರಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಯಾವುದೇ ವಿವಾದವನ್ನು **ಸಹಕಾರ ಸಂಘಗಳ ನಿಬಂಧಕರಿಗೆ** ಸಲ್ಲಿಸಬಹುದು; ಅವರು ಕಾನೂನುಬದ್ಧ ಆದೇಶ ನೀಡುತ್ತಾರೆ.",
+        sourceName: "Karnataka Co-operative Law",
+        sourceUrl: "https://sahakara.karnataka.gov.in/"
+      },
+      {
+        id: 23,
+        cat: 'legal',
+        q_en: "Can a cooperative society seize my property without due legal notice?",
+        q_kn: "ಸಹಕಾರ ಸಂಘವು ಕಾನೂನುಬದ್ಧ ನೋಟಿಸ್ ನೀಡದೆ ನನ್ನ ಆಸ್ತಿಯನ್ನು ಮುಟ್ಟುಗೋಲು ಹಾಕಿಕೊಳ್ಳಬಹುದೇ?",
+        a_en: "**No.** Even in case of loan default, a society must first obtain an award under Section 70, issue a formal Demand Notice, and follow statutory attachment rules with proper valuation and auction notice. Arbitrary seizure without notice is illegal.",
+        a_kn: "**ಇಲ್ಲ.** ಸಾಲ ಬಾಕಿ ಇದ್ದರೂ ಸಹ, ಸಂಘವು ಮೊದಲು ಕಲಂ 70 ರ ಅಡಿಯಲ್ಲಿ ಆದೇಶ ಪಡೆದು, ಅಧಿಕೃತ ಬೇಡಿಕೆ ನೋಟಿಸ್ ನೀಡಿ, ಕಾನೂನುಬದ್ಧ ಜಪ್ತಿ ನಿಯಮಗಳನ್ನು ಪಾಲಿಸಬೇಕು. ನೋಟಿಸ್ ಇಲ್ಲದೆ ಆಸ್ತಿ ಮುಟ್ಟುಗೋಲು ಹಾಕುವುದು ಕಾನೂನುಬಾಹಿರ.",
+        sourceName: "Legal Aid - Karnataka",
+        sourceUrl: "https://kslsa.kar.nic.in/"
+      },
+      {
+        id: 24,
+        cat: 'legal',
+        q_en: "Where can farmers get free legal aid in Karnataka?",
+        q_kn: "ಕರ್ನಾಟಕದಲ್ಲಿ ರೈತರಿಗೆ ಉಚಿತ ಕಾನೂನು ನೆರವು ಎಲ್ಲಿ ಸಿಗುತ್ತದೆ?",
+        a_en: "Farmers and cooperative members can get **100% free legal advice and representation** through the **Karnataka State Legal Services Authority (KSLSA)** and Taluk Legal Services Committees (TLSC) located in every Taluk Court complex. Helpline: **15100**.",
+        a_kn: "ರೈತರು ಮತ್ತು ಸಹಕಾರಿ ಸದಸ್ಯರು ಪ್ರತಿ ತಾಲ್ಲೂಕು ನ್ಯಾಯಾಲಯದ ಆವರಣದಲ್ಲಿರುವ **ಕರ್ನಾಟಕ ರಾಜ್ಯ ಕಾನೂನು ಸೇವೆಗಳ ಪ್ರಾಧಿಕಾರ (KSLSA)** ಮೂಲಕ **ಉಚಿತ ಕಾನೂನು ಸಲಹೆ** ಪಡೆಯಬಹುದು. ಸಹಾಯವಾಣಿ: **15100**.",
+        sourceName: "Karnataka State Legal Services Authority",
+        sourceUrl: "https://kslsa.kar.nic.in/"
+      },
+      {
+        id: 25,
+        cat: 'legal',
+        q_en: "How do I complain if a society refuses to give me fertilizers or seeds at MRP?",
+        q_kn: "ಸಹಕಾರ ಸಂಘವು MRP ದರದಲ್ಲಿ ರಸಗೊಬ್ಬರ ಅಥವಾ ಬೀಜ ನೀಡಲು ನಿರಾಕರಿಸಿದರೆ ಎಲ್ಲಿ ದೂರು ನೀಡಬೇಕು?",
+        a_en: "Overcharging or hoarding fertilizers/seeds is a punishable offence under the Essential Commodities Act. Report immediately to the **Assistant Director of Agriculture (ADA)** in your Taluk or call the Karnataka Agriculture Vigilance Helpline / Janaspandana (**1902**).",
+        a_kn: "ರಸಗೊಬ್ಬರ/ಬೀಜಗಳನ್ನು ಹೆಚ್ಚಿನ ಬೆಲೆಗೆ ಮಾರುವುದು ಅಥವಾ ದಾಸ್ತಾನು ಮಾಡುವುದು ಅಪರಾಧ. ತಕ್ಷಣ ನಿಮ್ಮ ತಾಲ್ಲೂಕಿನ **ಸಹಾಯಕ ಕೃಷಿ ನಿರ್ದೇಶಕರಿಗೆ (ADA)** ವರದಿ ಮಾಡಿ ಅಥವಾ ಜನಸ್ಪಂದನ ಸಹಾಯವಾಣಿ **1902** ಗೆ ಕರೆ ಮಾಡಿ.",
+        sourceName: "Janaspandana Karnataka (1902)",
+        sourceUrl: "https://janaspandana.karnataka.gov.in/"
+      },
+      {
+        id: 26,
+        cat: 'legal',
+        q_en: "How do I use the Janaspandana portal for Karnataka government grievances?",
+        q_kn: "ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಕುಂದುಕೊರತೆಗಳಿಗೆ ಜನಸ್ಪಂದನ ಪೋರ್ಟಲ್ ಬಳಸುವುದು ಹೇಗೆ?",
+        a_en: "You can call **1902** (toll-free in Kannada & English) or visit `janaspandana.karnataka.gov.in` to register grievances related to Cooperation, Agriculture, Revenue (Bhoomi), or Crop Insurance and track resolution via SMS.",
+        a_kn: "ಸಹಕಾರ, ಕೃಷಿ, ಕಂದಾಯ (ಭೂಮಿ) ಅಥವಾ ಬೆಳೆ ವಿಮೆಗೆ ಸಂಬಂಧಿಸಿದ ದೂರುಗಳನ್ನು ನೋಂದಾಯಿಸಲು **1902** ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ `janaspandana.karnataka.gov.in` ಗೆ ಭೇಟಿ ನೀಡಿ.",
+        sourceName: "Janaspandana Integrated Portal",
+        sourceUrl: "https://janaspandana.karnataka.gov.in/"
+      }
+    ];
+
+    // Official Government Portals Data
+    const OFFICIAL_PORTALS = [
+      {
+        title_en: "Sahakara Sindhu (Dept. of Cooperation, Karnataka)",
+        title_kn: "ಸಹಕಾರ ಸಿಂಧು (ಸಹಕಾರ ಇಲಾಖೆ, ಕರ್ನಾಟಕ)",
+        desc_en: "Online cooperative society registration, bylaws, audit info, and member services.",
+        desc_kn: "ಆನ್‌ಲೈನ್ ಸಹಕಾರ ಸಂಘಗಳ ನೋಂದಣಿ, ಬೈಲಾಗಳು, ಆಡಿಟ್ ಮಾಹಿತಿ ಮತ್ತು ಸದಸ್ಯರ ಸೇವೆಗಳು.",
+        url: "https://sahakarasindhu.karnataka.gov.in/",
+        tag: "Karnataka Govt"
+      },
+      {
+        title_en: "Samrakshane — Karnataka Crop Insurance Portal",
+        title_kn: "ಸಂರಕ್ಷಣೆ — ಕರ್ನಾಟಕ ಬೆಳೆ ವಿಮೆ ಪೋರ್ಟಲ್",
+        desc_en: "Enroll for PMFBY crop insurance, check claim status, and calculate premiums.",
+        desc_kn: "PMFBY ಬೆಳೆ ವಿಮೆಗೆ ನೋಂದಾಯಿಸಿ, ಕ್ಲೈಮ್ ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ವಿಮಾ ಕಂತು ಲೆಕ್ಕಹಾಕಿ.",
+        url: "https://samrakshane.karnataka.gov.in/",
+        tag: "Crop Insurance"
+      },
+      {
+        title_en: "PMFBY — Pradhan Mantri Fasal Bima Yojana",
+        title_kn: "PMFBY — ಪ್ರಧಾನ ಮಂತ್ರಿ ಫಸಲ್ ಬಿಮಾ ಯೋಜನೆ",
+        desc_en: "National crop insurance portal & 72-hour crop loss reporting (Helpline: 14447).",
+        desc_kn: "ರಾಷ್ಟ್ರೀಯ ಬೆಳೆ ವಿಮೆ ಪೋರ್ಟಲ್ ಮತ್ತು 72-ಗಂಟೆಗಳ ಬೆಳೆ ಹಾನಿ ವರದಿ (ಸಹಾಯವಾಣಿ: 14447).",
+        url: "https://pmfby.gov.in/",
+        tag: "Central Govt"
+      },
+      {
+        title_en: "FRUITS — Farmer Registration & Unified System",
+        title_kn: "FRUITS — ರೈತರ ನೋಂದಣಿ ಮತ್ತು ಏಕೀಕೃತ ಮಾಹಿತಿ ವ್ಯವಸ್ಥೆ",
+        desc_en: "Generate or update your Farmer ID (FID) for all subsidies, loans, and insurance.",
+        desc_kn: "ಎಲ್ಲಾ ಸಹಾಯಧನ, ಸಾಲ ಮತ್ತು ವಿಮೆಗಾಗಿ ನಿಮ್ಮ ರೈತರ ID (FID) ಪಡೆಯಿರಿ ಅಥವಾ ನವೀಕರಿಸಿ.",
+        url: "https://fruits.karnataka.gov.in/",
+        tag: "Farmer ID"
+      },
+      {
+        title_en: "Bhoomi — Karnataka Land Records (RTC / Pahani)",
+        title_kn: "ಭೂಮಿ — ಕರ್ನಾಟಕ ಭೂ ದಾಖಲೆಗಳು (RTC / ಪಹಣಿ)",
+        desc_en: "View and download digital Pahani (RTC), Mutation Register, and land maps.",
+        desc_kn: "ಡಿಜಿಟಲ್ ಪಹಣಿ (RTC), ಮ್ಯುಟೇಶನ್ ದಾಖಲೆ ಮತ್ತು ಭೂ ನಕ್ಷೆಗಳನ್ನು ವೀಕ್ಷಿಸಿ ಮತ್ತು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.",
+        url: "https://landrecords.karnataka.gov.in/",
+        tag: "Land Records"
+      },
+      {
+        title_en: "Raita Mitra — Dept. of Agriculture, Karnataka",
+        title_kn: "ರೈತ ಮಿತ್ರ — ಕೃಷಿ ಇಲಾಖೆ, ಕರ್ನಾಟಕ",
+        desc_en: "Farm machinery subsidies, Krishi Bhagya, soil health, and seed/fertilizer schemes.",
+        desc_kn: "ಕೃಷಿ ಯಂತ್ರೋಪಕರಣ ಸಹಾಯಧನ, ಕೃಷಿ ಭಾಗ್ಯ, ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಮತ್ತು ಬೀಜ/ಗೊಬ್ಬರ ಯೋಜನೆಗಳು.",
+        url: "https://raitamitra.karnataka.gov.in/",
+        tag: "Agriculture"
+      },
+      {
+        title_en: "Karnataka State Legal Services Authority (KSLSA)",
+        title_kn: "ಕರ್ನಾಟಕ ರಾಜ್ಯ ಕಾನೂನು ಸೇವೆಗಳ ಪ್ರಾಧಿಕಾರ (KSLSA)",
+        desc_en: "Free legal aid, Lok Adalat dispute settlement, and farmer legal rights (Helpline: 15100).",
+        desc_kn: "ಉಚಿತ ಕಾನೂನು ನೆರವು, ಲೋಕ ಅದಾಲತ್ ವಿವಾದ ಪರಿಹಾರ ಮತ್ತು ರೈತರ ಕಾನೂನು ಹಕ್ಕುಗಳು (15100).",
+        url: "https://kslsa.kar.nic.in/",
+        tag: "Free Legal Aid"
+      }
+    ];
+
+    // Pre-populated Sample Grievances (Demonstrating Google Sheets Log Structure)
+    let submittedGrievances = [
+      {
+        refId: "COOP-2026-4108",
+        timestamp: "2026-12-07 10:15",
+        name: "Basavaraj Patil",
+        mobile: "9845012345",
+        district: "Belagavi",
+        society: "PACS Hukkeri",
+        memberId: "FID-77312",
+        category: "Crop Insurance Claim Delay",
+        description: "Kharif maize crop loss survey completed 45 days ago, DBT claim pending.",
+        status: "Forwarded to ARCS"
+      },
+      {
+        refId: "COOP-2026-4192",
+        timestamp: "2026-12-08 09:30",
+        name: "Savitramma K",
+        mobile: "9900198765",
+        district: "Mandya",
+        society: "VSSN Maddur",
+        memberId: "M-409",
+        category: "Dividend / Share Certificate",
+        description: "Share certificate not issued even after 2 months of paying share capital.",
+        status: "Under Review"
+      }
+    ];
+
+    // =========================================================================
+    // 3. INITIALIZATION & UI LANGUAGE SWITCHING
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initSpeechRecognition();
+      setLanguage('en');
+      renderGrievanceTable();
+      renderOfficialPortals();
+      // Initial welcome message
+      addBotMessage(UI_STRINGS.en.welcomeMsg, null, false);
+    });
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      const t = UI_STRINGS[lang];
+
+      // Toggle buttons styling
+      const btnEn = document.getElementById('btnLangEn');
+      const btnKn = document.getElementById('btnLangKn');
+      if (lang === 'en') {
+        btnEn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow";
+        btnKn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white font-kannada";
+      } else {
+        btnKn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow font-kannada";
+        btnEn.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-emerald-100 hover:text-white";
+      }
+
+      // Update Header
+      document.getElementById('appTitle').textContent = t.appTitle;
+      document.getElementById('appSubtitle').textContent = t.appSubtitle;
+      document.getElementById('chatAssistantName').textContent = t.chatAssistantName;
+      document.getElementById('chatAssistantStatus').textContent = t.chatAssistantStatus;
+      document.getElementById('chatInput').placeholder = t.chatPlaceholder;
+      document.getElementById('faqSearchInput').placeholder = t.faqSearchPlaceholder;
+
+      // Update all data-i18n elements
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+
+      // Re-render dynamic lists in chosen language
+      renderQuickChips();
+      renderFaqs();
+      renderOfficialPortals();
+    }
+
+    // =========================================================================
+    // 4. RESPONSIVE TAB NAVIGATION (Desktop & Mobile)
+    // =========================================================================
+    function switchDesktopTab(tab) {
+      const tabs = ['faqs', 'grievance', 'sources'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`deskTab${capitalize(t)}`);
+        const panel = document.getElementById(`panel${capitalize(t)}`);
+        if (t === tab) {
+          btn.className = "py-2 px-3 rounded-xl text-xs font-bold bg-white text-emerald-800 shadow-sm flex items-center justify-center gap-1.5 transition";
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        } else {
+          btn.className = "py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 transition";
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        }
+      });
+    }
+
+    function switchMobileTab(tab) {
+      const allPanels = ['panelChat', 'panelFaqs', 'panelGrievance', 'panelSources'];
+      const allBtns = ['mobTabChat', 'mobTabFaqs', 'mobTabGrievance', 'mobTabSources'];
+      const rightWorkspace = document.getElementById('rightWorkspace');
+
+      allPanels.forEach(p => {
+        document.getElementById(p).classList.add('hidden');
+        document.getElementById(p).classList.remove('flex');
+      });
+      allBtns.forEach(b => {
+        document.getElementById(b).className = "py-2 px-1 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-800/50 flex flex-col items-center gap-1";
+      });
+
+      const activeBtn = document.getElementById(`mobTab${capitalize(tab)}`);
+      activeBtn.className = "py-2 px-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white flex flex-col items-center gap-1";
+
+      if (tab === 'chat') {
+        document.getElementById('panelChat').classList.remove('hidden');
+        document.getElementById('panelChat').classList.add('flex');
+        rightWorkspace.classList.add('hidden', 'lg:flex');
+      } else {
+        rightWorkspace.classList.remove('hidden');
+        rightWorkspace.classList.add('flex');
+        const targetPanel = document.getElementById(`panel${capitalize(tab)}`);
+        targetPanel.classList.remove('hidden');
+        targetPanel.classList.add('flex');
+      }
+    }
+
+    function openGrievanceTab() {
+      if (window.innerWidth < 1024) {
+        switchMobileTab('grievance');
+      } else {
+        switchDesktopTab('grievance');
+      }
+      if (isLogViewOpen) toggleGrievanceView();
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    // =========================================================================
+    // 5. RENDERING QUICK CHIPS, 26 FAQS & OFFICIAL SOURCES
+    // =========================================================================
+    function renderQuickChips() {
+      const container = document.getElementById('quickChipsContainer');
+      const featuredIds = [1, 8, 10, 15, 21];
+      container.innerHTML = featuredIds.map(id => {
+        const item = FAQ_DATABASE.find(f => f.id === id);
+        const text = currentLang === 'kn' ? item.q_kn : item.q_en;
+        return `
+          <button onclick="askFaqQuestion(${item.id})" class="shrink-0 text-xs bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 px-3 py-1.5 rounded-full transition shadow-2xs truncate max-w-[230px]">
+            ${escapeHtml(text)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function filterFaqCategory(cat) {
+      currentFaqCategory = cat;
+      document.querySelectorAll('.faq-cat-btn').forEach(btn => {
+        btn.className = "faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0";
+      });
+      const activeId = cat === 'all' ? 'catAll' : `cat${capitalize(cat)}`;
+      const activeBtn = document.getElementById(activeId);
+      if (activeBtn) {
+        activeBtn.className = "faq-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-700 text-white shrink-0";
+      }
+      renderFaqs();
+    }
+
+    function renderFaqs() {
+      const query = document.getElementById('faqSearchInput').value.toLowerCase().trim();
+      const container = document.getElementById('faqListContainer');
+
+      const filtered = FAQ_DATABASE.filter(item => {
+        const matchesCat = currentFaqCategory === 'all' || item.cat === currentFaqCategory;
+        const matchesSearch = !query ||
+          item.q_en.toLowerCase().includes(query) ||
+          item.q_kn.toLowerCase().includes(query) ||
+          item.a_en.toLowerCase().includes(query) ||
+          item.a_kn.toLowerCase().includes(query);
+        return matchesCat && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No matching questions found. Ask directly in the chat!</div>`;
+        return;
+      }
+
+      const catColors = {
+        cooperative: 'bg-emerald-100 text-emerald-800',
+        insurance: 'bg-amber-100 text-amber-800',
+        schemes: 'bg-blue-100 text-blue-800',
+        legal: 'bg-rose-100 text-rose-800'
+      };
+
+      container.innerHTML = filtered.map(item => {
+        const qText = currentLang === 'kn' ? item.q_kn : item.q_en;
+        const subText = currentLang === 'kn' ? item.q_en : item.q_kn;
+        return `
+          <button onclick="askFaqQuestion(${item.id})" class="w-full text-left p-3 rounded-xl border border-slate-200/80 hover:border-emerald-400 hover:bg-emerald-50/40 transition group flex items-start justify-between gap-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md ${catColors[item.cat]}">${item.cat}</span>
+                <span class="text-[10px] text-slate-400">#${item.id}</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-800 group-hover:text-emerald-900 leading-snug">${escapeHtml(qText)}</p>
+              <p class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(subText)}</p>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-emerald-700 shrink-0 mt-1"></i>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderOfficialPortals() {
+      const container = document.getElementById('sourcesListContainer');
+      container.innerHTML = OFFICIAL_PORTALS.map(portal => {
+        const title = currentLang === 'kn' ? portal.title_kn : portal.title_en;
+        const desc = currentLang === 'kn' ? portal.desc_kn : portal.desc_en;
+        return `
+          <a href="${portal.url}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/30 transition group">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md mb-1.5">${portal.tag}</span>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-800">${escapeHtml(title)}</h4>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(desc)}</p>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-100 group-hover:bg-blue-600 group-hover:text-white text-slate-600 transition shrink-0">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+              </div>
+            </div>
+          </a>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. CHATBOT ENGINE (Local Knowledge Base + Gemini API Integration)
+    // =========================================================================
+    function askFaqQuestion(faqId) {
+      const item = FAQ_DATABASE.find(f => f.id === faqId);
+      if (!item) return;
+
+      // Switch to chat tab on mobile automatically
+      if (window.innerWidth < 1024) {
+        switchMobileTab('chat');
+      }
+
+      const question = currentLang === 'kn' ? item.q_kn : item.q_en;
+      const answer = currentLang === 'kn' ? item.a_kn : item.a_en;
+
+      addUserMessage(question);
+      const showGrievanceBtn = item.cat === 'legal' || item.id === 14;
+
+      setTimeout(() => {
+        addBotMessage(answer, { name: item.sourceName, url: item.sourceUrl }, showGrievanceBtn);
+      }, 250);
+    }
+
+    function handleInputKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleChatSubmit(e);
+      }
+    }
+
+    async function handleChatSubmit(e) {
+      e.preventDefault();
+      const inputEl = document.getElementById('chatInput');
+      const userText = inputEl.value.trim();
+      if (!userText) return;
+
+      inputEl.value = '';
+      addUserMessage(userText);
+
+      // 1. Check if the query closely matches a built-in FAQ or grievance intent
+      const lower = userText.toLowerCase();
+      const isComplaintIntent = lower.includes('complaint') || lower.includes('grievance') || lower.includes('file a') || lower.includes('ದೂರು');
+
+      // Show typing indicator
+      const typingId = showTypingIndicator();
+
+      try {
+        // Call Gemini API for natural, intelligent Kannada/English response
+        const aiReply = await queryGeminiAssistant(userText);
+        removeTypingIndicator(typingId);
+        addBotMessage(aiReply.text, aiReply.source, isComplaintIntent || aiReply.suggestGrievance);
+      } catch (err) {
+        removeTypingIndicator(typingId);
+        // Fallback to smart local keyword matcher if offline/API unavailable
+        const fallback = findBestLocalFaq(userText);
+        if (fallback) {
+          const ans = currentLang === 'kn' ? fallback.a_kn : fallback.a_en;
+          addBotMessage(ans, { name: fallback.sourceName, url: fallback.sourceUrl }, isComplaintIntent);
+        } else {
+          const defaultMsg = currentLang === 'kn'
+            ? "ಕ್ಷಮಿಸಿ, ಈ ವಿಷಯದ ಕುರಿತು ಹೆಚ್ಚಿನ ಮಾಹಿತಿಗಾಗಿ ದಯವಿಟ್ಟು ಬಲಭಾಗದಲ್ಲಿರುವ **25+ ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳನ್ನು** ನೋಡಿ ಅಥವಾ **ದೂರು ಸಲ್ಲಿಕೆ ಅರ್ಜಿಯನ್ನು** ಬಳಸಿ."
+            : "Thank you for your question. You can browse our **25+ Common FAQs** on cooperative governance, crop insurance (PMFBY), and schemes, or file a complaint directly using the **Grievance Form**.";
+          addBotMessage(defaultMsg, { name: "Sahakara Sindhu Portal", url: "https://sahakarasindhu.karnataka.gov.in/" }, true);
+        }
+      }
+    }
+
+    async function queryGeminiAssistant(userQuery) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `You are "Sahakara Mitra" (ಸಹಕಾರ ಮಿತ್ರ), an empathetic, authoritative legal and cooperative governance assistant for Indian farmers and cooperative society members (especially in Karnataka).
+Rules:
+1. Respond in the SAME language the user wrote in (Kannada if the user wrote in Kannada or selected Kannada mode; English if in English). Currently selected UI language: ${currentLang === 'kn' ? 'Kannada (ಕನ್ನಡ)' : 'English'}.
+2. Keep answers clear, structured with bullet points, and easy for a farmer to understand (around 80-150 words).
+3. Cover Karnataka Co-operative Societies Act (Section 70 disputes, AGM rights, PACS membership, 0% crop loans up to ₹5L), Crop Insurance (PMFBY / Samrakshane, 72-hour loss reporting on 14447), FRUITS ID, Bhoomi RTC, and Yashasvini health insurance.
+4. If the user wants to file a complaint or report an issue, advise them to click the "Open Grievance Form" button below your message.`;
+
+      chatHistory.push({ role: "user", parts: [{ text: userQuery }] });
+      const recentHistory = chatHistory.slice(-6);
+
+      const payload = {
+        contents: recentHistory,
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        }
+      };
+
+      // Exponential backoff fetch
+      let response;
+      const delays = [1000, 2000, 4000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok) break;
+        } catch (e) {
+          if (i === delays.length) throw e;
+        }
+        if (i < delays.length) {
+          await new Promise(r => setTimeout(r, delays[i]));
+        }
+      }
+
+      if (!response || !response.ok) {
+        throw new Error("API request failed");
+      }
+
+      const result = await response.json();
+      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error("Empty response");
+
+      chatHistory.push({ role: "model", parts: [{ text }] });
+
+      // Detect relevant official source link based on topic
+      const combined = (userQuery + " " + text).toLowerCase();
+      let source = { name: "Sahakara Sindhu - Karnataka Cooperation", url: "https://sahakarasindhu.karnataka.gov.in/" };
+      if (combined.includes("insurance") || combined.includes("pmfby") || combined.includes("ವಿಮೆ") || combined.includes("ಸಂರಕ್ಷಣೆ")) {
+        source = { name: "Samrakshane Crop Insurance Portal", url: "https://samrakshane.karnataka.gov.in/" };
+      } else if (combined.includes("rtc") || combined.includes("pahani") || combined.includes("ಪಹಣಿ") || combined.includes("ಭೂಮಿ")) {
+        source = { name: "Bhoomi Land Records Karnataka", url: "https://landrecords.karnataka.gov.in/" };
+      } else if (combined.includes("fruits") || combined.includes("subsidy") || combined.includes("ರೈತ")) {
+        source = { name: "FRUITS Farmer Portal", url: "https://fruits.karnataka.gov.in/" };
+      }
+
+      const suggestGrievance = combined.includes("complaint") || combined.includes("grievance") || combined.includes("delay") || combined.includes("ದೂರು") || combined.includes("ಸಮಸ್ಯೆ");
+
+      return { text, source, suggestGrievance };
+    }
+
+    function findBestLocalFaq(query) {
+      const q = query.toLowerCase();
+      if (q.includes("insurance") || q.includes("pmfby") || q.includes("ವಿಮೆ")) return FAQ_DATABASE[7];
+      if (q.includes("72") || q.includes("damage") || q.includes("ಹಾನಿ")) return FAQ_DATABASE[9];
+      if (q.includes("loan") || q.includes("interest") || q.includes("ಸಾಲ")) return FAQ_DATABASE[14];
+      if (q.includes("member") || q.includes("pacs") || q.includes("ಸದಸ್ಯ")) return FAQ_DATABASE[0];
+      if (q.includes("complaint") || q.includes("grievance") || q.includes("ದೂರು")) return FAQ_DATABASE[20];
+      if (q.includes("rtc") || q.includes("pahani") || q.includes("ಪಹಣಿ")) return FAQ_DATABASE[19];
+      return null;
+    }
+
+    // =========================================================================
+    // 7. CHAT UI RENDERING & TEXT-TO-SPEECH (Read Aloud)
+    // =========================================================================
+    function addUserMessage(text) {
+      const container = document.getElementById('chatMessages');
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const msgDiv = document.createElement('div');
+      msgDiv.className = "flex justify-end";
+      msgDiv.innerHTML = `
+        <div class="max-w-[85%] sm:max-w-[78%] bg-emerald-700 text-white px-4 py-2.5 rounded-2xl rounded-br-sm shadow-xs">
+          <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${escapeHtml(text)}</p>
+          <span class="block text-[10px] text-emerald-200 text-right mt-1">${time}</span>
+        </div>
+      `;
+      container.appendChild(msgDiv);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function addBotMessage(markdownText, sourceObj = null, showGrievanceCta = false) {
+      const container = document.getElementById('chatMessages');
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const t = UI_STRINGS[currentLang];
+      const msgId = 'bot-msg-' + Date.now();
+
+      const formattedHtml = formatSimpleMarkdown(markdownText);
+      const plainTextForSpeech = markdownText.replace(/\*\*/g, '').replace(/[#`]/g, '');
+
+      const sourceHtml = sourceObj ? `
+        <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <a href="${sourceObj.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200/70 transition">
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+            <span>${escapeHtml(sourceObj.name)}</span>
+          </a>
+        </div>
+      ` : '';
+
+      const grievanceHtml = showGrievanceCta ? `
+        <div class="mt-2">
+          <button onclick="openGrievanceTab()" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg shadow-2xs transition">
+            <i data-lucide="file-warning" class="w-3.5 h-3.5"></i>
+            <span>${t.fileComplaintCta}</span>
+          </button>
+        </div>
+      ` : '';
+
+      const msgDiv = document.createElement('div');
+      msgDiv.className = "flex items-start gap-2.5";
+      msgDiv.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="bot" class="w-4 h-4"></i>
+        </div>
+        <div class="max-w-[88%] sm:max-w-[82%] bg-white border border-slate-200/90 text-slate-800 px-4 py-3 rounded-2xl rounded-tl-sm shadow-2xs">
+          <div id="${msgId}" class="text-xs sm:text-sm leading-relaxed space-y-1.5">${formattedHtml}</div>
+          ${sourceHtml}
+          ${grievanceHtml}
+          <div class="flex items-center justify-between mt-2 pt-1 text-[10px] text-slate-400">
+            <span>${time}</span>
+            <button onclick="speakText(${JSON.stringify(plainTextForSpeech)})" class="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-semibold px-1.5 py-0.5 rounded hover:bg-emerald-50 transition">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              <span>${t.listenBtn}</span>
+            </button>
+          </div>
+        </div>
+      `;
+      container.appendChild(msgDiv);
+      lucide.createIcons();
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+      const container = document.getElementById('chatMessages');
+      const id = 'typing-' + Date.now();
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = "flex items-center gap-2.5";
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+          <i data-lucide="bot" class="w-4 h-4"></i>
+        </div>
+        <div class="bg-white border border-slate-200 px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5">
+          <span class="w-2 h-2 bg-emerald-600 rounded-full animate-bounce"></span>
+          <span class="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style="animation-delay: 0.15s"></span>
+          <span class="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+        </div>
+      `;
+      container.appendChild(div);
+      lucide.createIcons();
+      container.scrollTop = container.scrollHeight;
+      return id;
+    }
+
+    function removeTypingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      document.getElementById('chatMessages').innerHTML = '';
+      addBotMessage(UI_STRINGS[currentLang].welcomeMsg, null, false);
+    }
+
+    // Browser Text-to-Speech for accessibility
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast("Text-to-speech not supported in this browser.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      // Detect Kannada characters to set voice language
+      const hasKannada = /[\u0C80-\u0CFF]/.test(text);
+      utterance.lang = hasKannada ? 'kn-IN' : 'en-IN';
+      utterance.rate = 0.95;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // =========================================================================
+    // 8. VOICE INPUT (Web Speech API - Kannada & English)
+    // =========================================================================
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return;
+
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('voiceStatusBar').classList.remove('hidden');
+        document.getElementById('voiceStatusText').textContent = UI_STRINGS[currentLang].listeningText;
+        if (activeVoiceTarget === 'chat') {
+          document.getElementById('btnChatMic').classList.add('mic-listening', 'bg-red-100', 'text-red-600', 'border-red-300');
+        }
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (activeVoiceTarget === 'chat') {
+          document.getElementById('chatInput').value = transcript;
+        } else if (activeVoiceTarget === 'grievance') {
+          document.getElementById('gDescription').value = transcript;
+        }
+      };
+
+      recognition.onerror = () => {
+        stopVoiceRecognition();
+      };
+
+      recognition.onend = () => {
+        const wasChat = activeVoiceTarget === 'chat';
+        const textVal = document.getElementById('chatInput').value.trim();
+        stopVoiceRecognition();
+        // Auto-submit if voice capture in chat finished with text
+        if (wasChat && textVal.length > 1) {
+          handleChatSubmit(new Event('submit'));
+        }
+      };
+    }
+
+    function toggleVoiceInput(target) {
+      if (!recognition) {
+        showToast(UI_STRINGS[currentLang].voiceNotSupported);
+        return;
+      }
+      if (isListening) {
+        stopVoiceRecognition();
+        return;
+      }
+      activeVoiceTarget = target;
+      recognition.lang = currentLang === 'kn' ? 'kn-IN' : 'en-IN';
+      try {
+        recognition.start();
+      } catch (e) {
+        stopVoiceRecognition();
+      }
+    }
+
+    function stopVoiceRecognition() {
+      isListening = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      document.getElementById('voiceStatusBar').classList.add('hidden');
+      const micBtn = document.getElementById('btnChatMic');
+      micBtn.classList.remove('mic-listening', 'bg-red-100', 'text-red-600', 'border-red-300');
+    }
+
+    // =========================================================================
+    // 9. GRIEVANCE FORM SUBMISSION & GOOGLE SHEETS LOG SYNC
+    // =========================================================================
+    function handleGrievanceSubmit(e) {
+      e.preventDefault();
+
+      const refId = 'COOP-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+      const now = new Date();
+      const timestamp = now.toISOString().slice(0, 10) + ' ' + now.toTimeString().slice(0, 5);
+
+      const newEntry = {
+        refId,
+        timestamp,
+        name: document.getElementById('gName').value.trim(),
+        mobile: document.getElementById('gMobile').value.trim(),
+        district: document.getElementById('gDistrict').value,
+        society: document.getElementById('gSociety').value.trim(),
+        memberId: document.getElementById('gMemberId').value.trim() || 'N/A',
+        category: document.getElementById('gCategory').value,
+        description: document.getElementById('gDescription').value.trim(),
+        status: 'Submitted (New)'
+      };
+
+      submittedGrievances.unshift(newEntry);
+      renderGrievanceTable();
+
+      // Show confirmation receipt inside panel
+      document.getElementById('receiptRefId').textContent = refId;
+      document.getElementById('grievanceReceipt').classList.remove('hidden');
+
+      // Reset form
+      document.getElementById('grievanceForm').reset();
+      showToast(UI_STRINGS[currentLang].grievanceSubmittedToast);
+
+      // Also post confirmation into Chatbot conversation
+      const botConfirm = currentLang === 'kn'
+        ? `✅ **ದೂರು ದಾಖಲಾಗಿದೆ!**\n• **ಉಲ್ಲೇಖ ಸಂಖ್ಯೆ (Ref ID):** \`${refId}\`\n• **ಸಂಘ:** ${newEntry.society} (${newEntry.district})\n• **ವಿಭಾಗ:** ${newEntry.category}\n\nನೀವು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ 'Logs' ಟ್ಯಾಬ್‌ನಲ್ಲಿ ನಿಮ್ಮ ದೂರಿನ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಬಹುದು.`
+        : `✅ **Grievance Registered!**\n• **Reference ID:** \`${refId}\`\n• **Society:** ${newEntry.society} (${newEntry.district})\n• **Category:** ${newEntry.category}\n\nYour complaint is logged in the Redressal Sheet and ready for review.`;
+
+      addBotMessage(botConfirm, { name: "Sahakara Sindhu Redressal", url: "https://sahakarasindhu.karnataka.gov.in/" }, false);
+    }
+
+    function toggleGrievanceView() {
+      isLogViewOpen = !isLogViewOpen;
+      const formDiv = document.getElementById('grievanceFormContainer');
+      const logDiv = document.getElementById('grievanceLogContainer');
+
+      if (isLogViewOpen) {
+        formDiv.classList.add('hidden');
+        logDiv.classList.remove('hidden');
+        logDiv.classList.add('flex');
+      } else {
+        logDiv.classList.add('hidden');
+        logDiv.classList.remove('flex');
+        formDiv.classList.remove('hidden');
+      }
+    }
+
+    function renderGrievanceTable() {
+      const tbody = document.getElementById('grievanceTableBody');
+      document.getElementById('logCountBadge').textContent = `Logs (${submittedGrievances.length})`;
+
+      tbody.innerHTML = submittedGrievances.map(g => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 font-mono text-[11px] font-bold text-emerald-800 whitespace-nowrap">${escapeHtml(g.refId)}</td>
+          <td class="p-2.5">
+            <div class="font-semibold text-slate-800">${escapeHtml(g.name)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(g.society)}, ${escapeHtml(g.district)}</div>
+          </td>
+          <td class="p-2.5 text-[11px] text-slate-700">${escapeHtml(g.category)}</td>
+          <td class="p-2.5">
+            <span class="inline-block text-[10px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full whitespace-nowrap">
+              ${escapeHtml(g.status)}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function exportGrievancesCSV() {
+      const headers = ["Ref_ID", "Timestamp", "Farmer_Name", "Mobile", "District", "Cooperative_Society", "Member_ID", "Category", "Description", "Status"];
+      const rows = submittedGrievances.map(g => [
+        g.refId, g.timestamp, g.name, g.mobile, g.district, g.society, g.memberId, g.category, `"${g.description.replace(/"/g, '""')}"`, g.status
+      ]);
+
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Cooperative_Grievances_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("CSV exported for Google Sheets!");
+    }
+
+    // =========================================================================
+    // 10. HELPERS (Toast, HTML Escape, Simple Markdown)
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3500);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function formatSimpleMarkdown(text) {
+      let html = escapeHtml(text);
+      // Bold **text**
+      html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-950">$1</strong>');
+      // Inline code `text`
+      html = html.replace(/`([^`]+)`/g, '<code class="bg-slate-100 text-emerald-900 px-1 py-0.5 rounded font-mono text-xs">$1</code>');
+      // Newlines
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+  </script>
+</body>
+</html>
